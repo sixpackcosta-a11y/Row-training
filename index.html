@@ -4090,7 +4090,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:t
     window.v559WarmNow=function(){clearTimeout(warmT);return doWarm(240,6)};
     // V554 · cada 3 minutos (con la app a la vista) se refrescan por detrás los datos de más de
     // 2,5 min: al cambiar de pantalla todo sale al instante y nunca con más de ~3 min de retraso.
-    setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v541Warm(0)},180000);
+    setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v541Warm(0)},300000);
     setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v1000PackRefresh()},300000);window.addEventListener('online',function(){setTimeout(function(){window.v1000PackRefresh()},2000)});
     var hiddenAt=0;
     document.addEventListener('visibilitychange',function(){
