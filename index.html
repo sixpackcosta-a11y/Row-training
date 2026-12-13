@@ -3899,7 +3899,7 @@ let r="",tab="semana",selected=0; const get=(k,d)=>JSON.parse(localStorage.getIt
 
 const SUPABASE_URL="https://bnvduwjisqosdjqypnvq.supabase.co";
 const SUPABASE_KEY="sb_publishable_H7nlpeJccVutM2iN3-5iHQ_WjFQGAqv";
-const APP_VERSION="1030";
+const APP_VERSION="1032";
 /* V901 · quién/cuándo asignó un resultado (lo rellena la base de datos con disparadores: assigned_via/by/at) */
 function v901TraceHtml(r,kind){
   try{
@@ -8839,6 +8839,8 @@ function v228AuditOne(r,sessions){
   if(ps.kind==='distance')return rs.totalM&&diff(rs.totalM,ps.total)<=.06?{state:'ok',reason:`Coincide: ${ps.label}`,plan}:{state:'review',reason:`La distancia realizada no coincide con ${ps.label}`,plan};
   return {state:'review',reason:'La planificación no permite verificar automáticamente la estructura',plan};
 }
+// v1030 · consulta secundaria con tiempo límite: si la red va lenta, la semana se pinta igualmente con lo que haya
+const v1030Q=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>({data:[],error:null})),new Promise(r=>setTimeout(()=>r({data:[],error:null}),ms))]);
 async function coachWeekView(){
   const teams=staffViewTeamCodes();if(!teams.length){content.innerHTML='<div class="card"><h2>Semana</h2><p>Sin equipo asignado.</p></div>';return}
   const team=(coachSelectedTeam&&teams.includes(coachSelectedTeam))?coachSelectedTeam:teams[0];coachSelectedTeam=team;const canEdit=canEditTeamJS(team);const start=mondayOfISO(coachWeekStart||localISODate()),end=addDaysISO(start,6);coachWeekStart=start;
@@ -8870,7 +8872,10 @@ content.innerHTML=focusDate?`<div class="card"><button type="button" id="coachDa
     if(coachDayModalEl){coachDayModalEl.remove();coachDayModalV394=false}
     else coachMonthView();
   });
-  const [ss,cc,auditPlansQ]=await Promise.all([sb.from('training_sessions').select('*').eq('team_code',team).gte('session_date',start).lte('session_date',end).order('session_date').order('created_at'),sb.from('competitions').select('*').gte('competition_date',start).lte('competition_date',end).contains('team_codes',[team]),isDayModal?Promise.resolve({data:[],error:null}):sb.from('training_sessions').select('id,team_code,session_date,session_type,title,content').eq('team_code',team).eq('session_type','ERG').gte('session_date',addDaysISO(start,-42)).lte('session_date',addDaysISO(end,42)).order('session_date')]);
+  // v1030 · la semana de sesiones tiene tiempo límite: si la red no contesta, se usa el paquete guardado en el móvil
+  const ssR=await Promise.race([Promise.resolve(sb.from('training_sessions').select('*').eq('team_code',team).gte('session_date',start).lte('session_date',end).order('session_date').order('created_at')).catch(e=>({data:null,error:e})),new Promise(r=>setTimeout(()=>r({data:null,error:{message:'timeout'},timeout:true}),10000))]);
+  const [cc,auditPlansQ]=await Promise.all([v1030Q(sb.from('competitions').select('*').gte('competition_date',start).lte('competition_date',end).contains('team_codes',[team]),8000),isDayModal?Promise.resolve({data:[],error:null}):sb.from('training_sessions').select('id,team_code,session_date,session_type,title,content').eq('team_code',team).eq('session_type','ERG').gte('session_date',addDaysISO(start,-42)).lte('session_date',addDaysISO(end,42)).order('session_date')]);
+  let ss=ssR;if(ss.timeout){const P=(typeof packLoad==='function')?packLoad():null;const rows=P&&P.rows?P.rows.filter(r=>r.team_code===team&&r.session_date>=start&&r.session_date<=end):[];ss={data:rows,error:null,fromPack:true}}
   if(!isDayModal&&v999Fail(ss,coachWeekView))return;if(!ss.error)window.v999FailTry=0;
   const sessions=ss.error?[]:(ss.data||[]),comps=cc.error?[]:(cc.data||[]);
   let auditPlans=auditPlansQ.error?sessions.filter(x=>x.session_type==='ERG'):(auditPlansQ.data||[]);
@@ -8891,13 +8896,13 @@ content.innerHTML=focusDate?`<div class="card"><button type="button" id="coachDa
        (p. ej. realizado el 10/9 pero asignado al entrenamiento planificado del 1/9). */
     const [crewMap,seaQ,workDateQ,workAssignedQ,c2DateQ,c2AssignedQ,profQ,memberQ]=await Promise.all([
       crewMapPromise,
-      sb.from('sea_results').select('id,training_session_id,exercise_name,distance_m,time_text,pace_500_text,spm,rpe,notes,created_at').in('training_session_id',sessionIds).order('created_at'),
-      sb.from('workout_logs').select('id,user_id,session_code,session_type,session_date,training_session_id,status,notes,created_at,hidden').gte('session_date',start).lte('session_date',end).or('hidden.is.false,hidden.is.null').order('created_at'),
-      sb.from('workout_logs').select('id,user_id,session_code,session_type,session_date,training_session_id,status,notes,created_at,hidden').in('training_session_id',sessionIds).or('hidden.is.false,hidden.is.null').order('created_at'),
-      sb.from('concept2_results').select('*').gte('workout_date',start).lte('workout_date',end).or('hidden.is.false,hidden.is.null').order('workout_date'),
-      sb.from('concept2_results').select('*').in('training_session_id',sessionIds).or('hidden.is.false,hidden.is.null').order('workout_date'),
-      sb.from('profiles').select('user_id,full_name,team_code'),
-      sb.from('rower_team_memberships').select('user_id,team_code').eq('team_code',team)
+      v1030Q(sb.from('sea_results').select('id,training_session_id,exercise_name,distance_m,time_text,pace_500_text,spm,rpe,notes,created_at').in('training_session_id',sessionIds).order('created_at'),8000),
+      v1030Q(sb.from('workout_logs').select('id,user_id,session_code,session_type,session_date,training_session_id,status,notes,created_at,hidden').gte('session_date',start).lte('session_date',end).or('hidden.is.false,hidden.is.null').order('created_at'),8000),
+      v1030Q(sb.from('workout_logs').select('id,user_id,session_code,session_type,session_date,training_session_id,status,notes,created_at,hidden').in('training_session_id',sessionIds).or('hidden.is.false,hidden.is.null').order('created_at'),8000),
+      v1030Q(sb.from('concept2_results').select('*').gte('workout_date',start).lte('workout_date',end).or('hidden.is.false,hidden.is.null').order('workout_date'),8000),
+      v1030Q(sb.from('concept2_results').select('*').in('training_session_id',sessionIds).or('hidden.is.false,hidden.is.null').order('workout_date'),8000),
+      v1030Q(sb.from('profiles').select('user_id,full_name,team_code'),8000),
+      v1030Q(sb.from('rower_team_memberships').select('user_id,team_code').eq('team_code',team),8000),
     ]);
     crewMapV309=crewMap;
     seaRows=seaQ.error?[]:(seaQ.data||[]);profiles=profQ.error?[]:(profQ.data||[]);
