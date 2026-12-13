@@ -3899,7 +3899,7 @@ let r="",tab="semana",selected=0; const get=(k,d)=>JSON.parse(localStorage.getIt
 
 const SUPABASE_URL="https://bnvduwjisqosdjqypnvq.supabase.co";
 const SUPABASE_KEY="sb_publishable_H7nlpeJccVutM2iN3-5iHQ_WjFQGAqv";
-const APP_VERSION="1032";
+const APP_VERSION="1033";
 /* V901 · quién/cuándo asignó un resultado (lo rellena la base de datos con disparadores: assigned_via/by/at) */
 function v901TraceHtml(r,kind){
   try{
@@ -4440,11 +4440,11 @@ async function startApp(){
   if(!user){try{const {data}=await sb.auth.getUser();user=data?.user||null}catch(e){}}
   if(!user){appStartingV96=false;openLogin();return;}currentUser=user;
   window.__bs='rol y perfil';const v542RegP=loadRegistrationState();
-  let [,,roleRes,profileRes,staffRes,membershipRes]=await Promise.all([v542TeamsP,v542RegP,
-    sb.from("user_roles").select("role").eq("user_id",user.id).single(),
-    sb.from("profiles").select("*").eq("user_id",user.id).maybeSingle(),
-    sb.from("team_staff_roles").select("team_code,staff_role").eq("user_id",user.id),
-    sb.from("rower_team_memberships").select("team_code,is_rower").eq("user_id",user.id).eq("is_rower",true)
+  let [,,roleRes,profileRes,staffRes,membershipRes]=await Promise.all([v1030T(v542TeamsP,6000,null),v1030T(v542RegP,6000,null),
+    v1030T(sb.from("user_roles").select("role").eq("user_id",user.id).single(),6000,{data:null,error:{message:"timeout"}}),
+    v1030T(sb.from("profiles").select("*").eq("user_id",user.id).maybeSingle(),6000,{data:null,error:{message:"timeout"}}),
+    v1030T(sb.from("team_staff_roles").select("team_code,staff_role").eq("user_id",user.id),6000,{data:null,error:{message:"timeout"}}),
+    v1030T(sb.from("rower_team_memberships").select("team_code,is_rower").eq("user_id",user.id).eq("is_rower",true),6000,{data:null,error:{message:"timeout"}})
   ]);
   // V1026 · con cobertura mala una de estas lecturas fallaba y la app arrancaba como remero (sin ver el modo entrenador). Se guarda lo último
   // bueno de rol, equipos de staff y pertenencias, y si alguna lectura falla se usa eso en vez de dejarlas vacías.
@@ -8839,6 +8839,8 @@ function v228AuditOne(r,sessions){
   if(ps.kind==='distance')return rs.totalM&&diff(rs.totalM,ps.total)<=.06?{state:'ok',reason:`Coincide: ${ps.label}`,plan}:{state:'review',reason:`La distancia realizada no coincide con ${ps.label}`,plan};
   return {state:'review',reason:'La planificación no permite verificar automáticamente la estructura',plan};
 }
+// v1030 · lectura del arranque con tiempo límite: si no contesta, se usa lo guardado en el móvil (mismo camino que un error de red)
+function v1030T(p,ms,fb){return Promise.race([Promise.resolve(p).catch(()=>fb),new Promise(r=>setTimeout(()=>r(fb),ms))])}
 // v1030 · consulta secundaria con tiempo límite: si la red va lenta, la semana se pinta igualmente con lo que haya
 const v1030Q=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>({data:[],error:null})),new Promise(r=>setTimeout(()=>r({data:[],error:null}),ms))]);
 async function coachWeekView(){
