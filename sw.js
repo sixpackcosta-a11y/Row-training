@@ -41,7 +41,9 @@ async function appPage(req,url,event){
       // V997 · antes bastaba con que llegaran las cabeceras en 2,5 s: con poca cobertura el resto (la app pesa ~2 MB) seguía
       // bajando lento y la pantalla se quedaba en blanco. Ahora la versión de internet solo se usa si llega ENTERA en 1,5 s.
       const full=net.then(async res=>{if(!res||!res.ok)return null;const buf=await res.clone().arrayBuffer();return new Response(buf,{status:200,headers:res.headers})}).catch(()=>null);
-      const quick=await Promise.race([full,new Promise(r=>setTimeout(()=>r(null),1500))]);
+      // V1022 · se abre al instante la copia guardada; la versión nueva se descarga por detrás y
+      // la app muestra el botón "Nueva versión · Actualizar" cuando la detecta.
+      const quick=await Promise.race([full,new Promise(r=>setTimeout(()=>r(null),0))]);
       if(quick&&quick.ok)return quick;
       if(event)event.waitUntil(net.catch(()=>{}));else net.catch(()=>{});
       return hit;
