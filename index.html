@@ -3899,7 +3899,7 @@ let r="",tab="semana",selected=0; const get=(k,d)=>JSON.parse(localStorage.getIt
 
 const SUPABASE_URL="https://bnvduwjisqosdjqypnvq.supabase.co";
 const SUPABASE_KEY="sb_publishable_H7nlpeJccVutM2iN3-5iHQ_WjFQGAqv";
-const APP_VERSION="1029";
+const APP_VERSION="1030";
 /* V901 · quién/cuándo asignó un resultado (lo rellena la base de datos con disparadores: assigned_via/by/at) */
 function v901TraceHtml(r,kind){
   try{
@@ -4102,7 +4102,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:t
     // V554 · cada 3 minutos (con la app a la vista) se refrescan por detrás los datos de más de
     // 2,5 min: al cambiar de pantalla todo sale al instante y nunca con más de ~3 min de retraso.
     setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v541Warm(0)},300000);
-    setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v1000PackRefresh()},300000);window.addEventListener('online',function(){setTimeout(function(){window.v1000PackRefresh()},2000)});
+    setInterval(function(){if(document.visibilityState==='visible'&&uid())window.v1000PackRefresh()},1800000);window.addEventListener('online',function(){setTimeout(function(){window.v1000PackRefresh()},2000)});
     var hiddenAt=0;
     document.addEventListener('visibilitychange',function(){
       if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
@@ -4695,6 +4695,7 @@ window.v1018SoftRefresh=function(delay,fromReturn){
       ch=sb.channel('v1020-notif-'+uid)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'app_notifications',filter:'user_id=eq.'+uid},tick)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'rower_id=eq.'+uid},tick)
+        .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages',filter:'rower_id=eq.'+uid},()=>{try{window.v1020ReadKick&&window.v1020ReadKick()}catch(e){}})
         .subscribe();
     }catch(e){ch=null}
   }
@@ -11379,6 +11380,7 @@ async function v583Chat(anchor,cfg){
   window._v583Refresh=async()=>{try{const rows=await cfg.fetch(fetchSince());if(rows&&rows.length&&merge(rows)){save();paint()}}catch(e){}};
   // actualización suave: solo mensajes nuevos, cada 5 s mientras la conversación esté abierta y visible
   let n=0;
+  window.v1020ReadKick=()=>{n=2}; // Realtime avisa de un cambio de lectura: la siguiente vuelta ya comprueba los checks
   anchor._v583Timer=setInterval(async()=>{
     if(!anchor.isConnected){clearInterval(anchor._v583Timer);anchor._v583Timer=null;return}
     if(document.hidden)return;
