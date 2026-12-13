@@ -8,7 +8,7 @@
 // V973 · al abrir: primero internet (máx. 2,5 s) y si no, la copia guardada; así una versión subida con la app cerrada se abre directamente.
 // V952 · al pulsar una notificación con la app ya abierta, ya no se recarga la página (salía otra vez la
 //  pantalla de inicio): se le pasa el enlace a la app y ella abre la pantalla que toca.
-const CACHE='rowtraining-app-v565';
+const CACHE='rowtraining-app-v566';
 const PRECACHE=['/','/index.html','/manifest.json','/assets/club-pedregalejo.png','/assets/brand/logo-login-oscuro.png','/assets/brand/logo-login-claro.png','/assets/brand/icon-cabecera.png','/assets/brand/icon-192.png','/assets/brand/favicon-32.png'];
 
 self.addEventListener('install', event => {
