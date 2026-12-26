@@ -3,6 +3,7 @@
 -- la base de datos le deja leer con lo que hay de verdad. SOLO LEE: no cambia ningún dato.
 -- Ejecutar en Supabase > SQL Editor siempre que se toquen permisos o la ficha del evento.
 -- Resultado: una línea "TODO BIEN", o una línea por cada cosa que alguien no ve.
+-- La tripulación no se comprueba: la ficha del evento no la enseña.
 -- No cuentan: eventos con respuestas "solo organizadores" (en Respuestas) ni personas excluidas.
 
 create or replace function pg_temp.comprobar_invitadas()
@@ -39,9 +40,6 @@ begin
     select g.*, 'Chat', format('select count(*) from public.event_chat_messages where %I=%L', g.col, g.id) from gente g
     union all
     select g.*, 'Organizadores', format('select count(*) from public.event_organizers where %I=%L', g.col, g.id) from gente g
-    union all
-    select g.*, 'Tripulación', format('select count(*) from public.mar_crew where training_session_id=%L', g.id)
-      from gente g where g.tabla = 'training_sessions'
   )
   select jsonb_agg(jsonb_build_object('nombre',p.nombre,'f',p.f,'uid',p.uid,'que',p.que,'q',p.q,
            'persona',coalesce(pr.full_name,p.uid)))
